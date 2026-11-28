@@ -46,7 +46,7 @@
 
   <!-- Include the documentation file as the NuGet readme -->
   <ItemGroup>
-    <None Include="..\..\docs\common-logging.md" Pack="true" PackagePath="README.md" />
+    <None Include="..\docs\common-logging.md" Pack="true" PackagePath="README.md" />
   </ItemGroup>
 
   <ItemGroup>

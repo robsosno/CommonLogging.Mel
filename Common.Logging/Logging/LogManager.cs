@@ -46,8 +46,17 @@ public static class LogManager
     /// </summary>
     public static bool TryInitialize(ILoggerFactory? factory) => LoggingState.TryInitialize(factory);
 
-    /// <summary>Returns a lazily-resolving <see cref="ILogger"/> for <paramref name="type"/>.</summary>
-    public static ILogger GetLogger(Type type) => new LazyLogger(type.FullName ?? type.Name);
+    /// <summary>
+    /// Returns a lazily-resolving <see cref="ILogger"/> for <paramref name="type"/>. The category is
+    /// <see cref="Type.FullName"/> (e.g. <c>Outer+Inner</c>) — the original Common.Logging convention
+    /// and the same one <see cref="Common.Logging.LogManager.GetLogger(Type)"/> uses, so a class keeps
+    /// its category when it migrates from <c>ILog</c> to <see cref="ILogger"/>.
+    /// </summary>
+    public static ILogger GetLogger(Type type)
+    {
+        string category = LoggingState.CategoryOf(type);
+        return new LazyLogger(f => f.CreateLogger(category));
+    }
 
     /// <summary>Returns a lazily-resolving <see cref="ILogger"/> for <typeparamref name="T"/>.</summary>
     public static ILogger GetLogger<T>() => GetLogger(typeof(T));
@@ -69,10 +78,10 @@ public static class LogManager
             internal Resolved(ILogger inner, int version) { Inner = inner; Version = version; }
         }
 
-        private readonly string _category;
+        private readonly Func<ILoggerFactory, ILogger> _create;
         private volatile Resolved? _resolved;
 
-        internal LazyLogger(string category) => _category = category;
+        internal LazyLogger(Func<ILoggerFactory, ILogger> create) => _create = create;
 
         private ILogger Resolve()
         {
@@ -82,7 +91,7 @@ public static class LogManager
             var r = _resolved;
             if (r is null || r.Version != v)
             {
-                r = new Resolved(LoggingState.Factory.CreateLogger(_category), v);
+                r = new Resolved(LoggingState.CreateLogger(_create), v);
                 _resolved = r;
             }
             return r.Inner;

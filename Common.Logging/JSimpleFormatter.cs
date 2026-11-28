@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -135,9 +136,11 @@ public sealed class JSimpleFormatter : ConsoleFormatter, IDisposable
     private static void WriteTimestamp(Utf8JsonWriter json, JSimpleFormatterOptions options)
     {
         DateTimeOffset now = options.UseUtcTimestamp ? DateTimeOffset.UtcNow : DateTimeOffset.Now;
-        // Fall back to round-trippable ISO 8601 when no format is configured.
+        // Fall back to round-trippable ISO 8601 when no format is configured. Always the invariant
+        // culture: machine-readable output must not depend on the host's calendar (e.g. th-TH would
+        // otherwise print the Buddhist year) or on its date/time separators.
         string format = options.TimestampFormat ?? "o";
-        json.WriteString("Timestamp", now.ToString(format));
+        json.WriteString("Timestamp", now.ToString(format, CultureInfo.InvariantCulture));
     }
 
     /// <summary>
@@ -243,6 +246,11 @@ public sealed class JSimpleFormatter : ConsoleFormatter, IDisposable
             case decimal m:   json.WriteNumber(key, m);        break;
             case double d when !double.IsNaN(d) && !double.IsInfinity(d): json.WriteNumber(key, d); break;
             case float f when !float.IsNaN(f) && !float.IsInfinity(f):    json.WriteNumber(key, f); break;
+            // ISO 8601 via System.Text.Json instead of the culture-dependent ToString().
+            case DateTime dt:        json.WriteString(key, dt);  break;
+            case DateTimeOffset dto: json.WriteString(key, dto); break;
+            case Guid g:             json.WriteString(key, g);   break;
+            case IFormattable fmt:   json.WriteString(key, fmt.ToString(null, CultureInfo.InvariantCulture)); break;
             default:          json.WriteString(key, value.ToString()); break;
         }
     }

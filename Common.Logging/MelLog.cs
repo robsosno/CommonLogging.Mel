@@ -1,3 +1,4 @@
+using Common.Logging.Internal;
 using Microsoft.Extensions.Logging;
 using MelLogLevel = Microsoft.Extensions.Logging.LogLevel;
 
@@ -28,73 +29,75 @@ internal sealed class MelLog : ILog
     // -------------------------------------------------------------------------
 
     /// <summary>
-    /// Handles all XxxFormat overloads. When <paramref name="formatProvider"/> is null the format
-    /// template and args are passed straight through to MEL so structured properties are preserved.
-    /// When a provider is supplied MEL has no matching API, so we pre-format and pass a plain string.
+    /// Handles all XxxFormat overloads.
+    /// <list type="bullet">
+    /// <item><description>Composite formats (<c>"{0} {1}"</c>, the Common.Logging convention) and any
+    /// call with an <paramref name="formatProvider"/> are rendered with <c>string.Format</c> — argument
+    /// indices, repeated placeholders and culture behave exactly as in Common.Logging. The arguments
+    /// and the original format still reach MEL as key/value state.</description></item>
+    /// <item><description>Named MEL templates (<c>"{OrderId}"</c>) are passed straight through to MEL so
+    /// structured properties keep their names.</description></item>
+    /// </list>
     /// </summary>
-    private void LogFormattedMsg(MelLogLevel level, IFormatProvider? formatProvider, string format, Exception? exception, object[] args)
+    private void LogFormattedMsg(MelLogLevel level, IFormatProvider? formatProvider, string format, Exception? exception, object[]? args)
     {
         if (!_logger.IsEnabled(level))
             return;
 
-        if (formatProvider is null)
+        if (formatProvider is null && StringFormatState.IsNamedTemplate(format))
         {
-            // Pass template + args to MEL — structured properties preserved.
 #pragma warning disable CA2254 // Template should be a static expression
-            _logger.Log(level, exception, format, args);
+            _logger.Log(level, exception, format, args ?? []);
 #pragma warning restore CA2254
         }
         else
         {
-            // MEL has no IFormatProvider support; pre-format and log as plain message.
-            var message = string.Format(formatProvider, format, args);
-            _logger.Log(level, exception, "{Message}", message);
+            _logger.Log(level, default, new StringFormatState(format, args, formatProvider), exception, StringFormatState.Formatter);
         }
     }
 
     /// <summary>
     /// Handles all Xxx(FormatMessageCallback) overloads. The callback is only invoked when the
-    /// level is enabled. The handler lambda captures the format template and args so they can be
-    /// passed structurally to MEL — preserving named properties.
-    /// When <paramref name="formatProvider"/> is non-null, the handler formats via the provider
-    /// and the result is logged as a plain string.
+    /// level is enabled. The handler captures the format and arguments, which are then logged with
+    /// the same rules as <see cref="LogFormattedMsg"/>. As in Common.Logging, a callback that passes
+    /// no arguments (and no provider is given) logs its text verbatim, without <c>string.Format</c>.
     /// </summary>
     private void LogCallbackMsg(MelLogLevel level, IFormatProvider? formatProvider, FormatMessageCallback callback, Exception? exception)
     {
         if (!_logger.IsEnabled(level))
             return;
 
-        if (formatProvider is null)
+        string? capturedFormat = null;
+        object[]? capturedArgs = null;
+        StringFormatState? state = null;
+
+        callback((fmt, args) =>
         {
-            string? capturedFormat = null;
-            object[]? capturedArgs = null;
-
-            callback((fmt, args) =>
+            capturedFormat = fmt;
+            capturedArgs   = args ?? [];
+            if (formatProvider is null && capturedArgs.Length > 0 && StringFormatState.IsNamedTemplate(fmt))
             {
-                capturedFormat = fmt;
-                capturedArgs = args;
-                return string.Format(fmt, args);
-            });
-
-            if (capturedFormat is not null)
-            {
-#pragma warning disable CA2254
-                _logger.Log(level, exception, capturedFormat, capturedArgs ?? []);
-#pragma warning restore CA2254
+                // Rendered by MEL later; there is no public MEL API to render a template here.
+                state = null;
+                return fmt;
             }
+            state = new StringFormatState(fmt, capturedArgs, formatProvider,
+                verbatim: formatProvider is null && capturedArgs.Length == 0);
+            return state.ToString();
+        });
+
+        if (capturedFormat is null)
+            return;
+
+        if (state is not null)
+        {
+            _logger.Log(level, default, state, exception, StringFormatState.Formatter);
         }
         else
         {
-            // Provider-aware formatting; structured logging not preserved for this overload.
-            string? message = null;
-            callback((fmt, args) =>
-            {
-                message = string.Format(formatProvider, fmt, args);
-                return message;
-            });
-
-            if (message is not null)
-                _logger.Log(level, exception, "{Message}", message);
+#pragma warning disable CA2254
+            _logger.Log(level, exception, capturedFormat, capturedArgs!);
+#pragma warning restore CA2254
         }
     }
 

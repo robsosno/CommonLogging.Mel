@@ -20,7 +20,7 @@ namespace Common.Logging;
 ///       "FormatterOptions": {
 ///         "IncludeScopes": true,
 ///         "IncludeSystemScopes": false,
-///         "TimestampFormat": "yyyy-MM-ddTHH:mm:ss.fffZ",
+///         "TimestampFormat": "yyyy-MM-ddTHH:mm:ss.fffzzz",
 ///         "UseUtcTimestamp": true,
 ///         "WriteIndented": false,
 ///         "SystemScopeKeys": [ "CorrelationId" ]

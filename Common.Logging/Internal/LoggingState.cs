@@ -53,4 +53,35 @@ internal static class LoggingState
 
     /// <summary>Resets to the no-op factory. Equivalent to <see cref="Set"/> with <see langword="null"/>.</summary>
     internal static void Reset() => Set(null);
+
+    /// <summary>
+    /// Logger category for a type — <see cref="Type.FullName"/>, exactly as the original
+    /// Common.Logging adapters name it (<c>Outer+Inner</c>, generic types with their arguments),
+    /// so existing category-based configuration keeps matching. Falls back to
+    /// <see cref="System.Reflection.MemberInfo.Name"/> for types without a full name (open generic parameters).
+    /// Shared by both facades so a type always maps to the same category.
+    /// </summary>
+    internal static string CategoryOf(Type type)
+    {
+        if (type is null) throw new ArgumentNullException(nameof(type));
+        return type.FullName ?? type.Name;
+    }
+
+    /// <summary>
+    /// Creates a logger from the current factory. If that factory has already been disposed
+    /// (typically: the host shut down and a static logger is used for the first time afterwards),
+    /// returns <see cref="NullLogger.Instance"/> instead of letting
+    /// <see cref="ObjectDisposedException"/> escape from a log call.
+    /// </summary>
+    internal static ILogger CreateLogger(Func<ILoggerFactory, ILogger> create)
+    {
+        try
+        {
+            return create(Factory);
+        }
+        catch (ObjectDisposedException)
+        {
+            return NullLogger.Instance;
+        }
+    }
 }

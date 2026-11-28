@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using Common.Logging.Internal;
 
@@ -51,24 +52,36 @@ public static class LogManager
     /// <summary>Resets logging to no-op (same effect as passing <see langword="null"/> to <see cref="SetLoggersFactory"/>).</summary>
     public static void CleanLoggerFactory() => LoggingState.Set(null);
 
-    /// <summary>Returns an <see cref="ILog"/> whose category is the fully-qualified name of <typeparamref name="T"/>.</summary>
-    public static ILog GetLogger<T>() => new LazyLog(f => new MelLog(f.CreateLogger(typeof(T))));
+    /// <summary>
+    /// Returns an <see cref="ILog"/> whose category is <see cref="Type.FullName"/> of
+    /// <typeparamref name="T"/> (as in Common.Logging, e.g. <c>Outer+Inner</c>).
+    /// </summary>
+    public static ILog GetLogger<T>() => GetLogger(typeof(T));
 
-    /// <summary>Returns an <see cref="ILog"/> whose category is the fully-qualified name of <paramref name="type"/>.</summary>
-    public static ILog GetLogger(Type type) => new LazyLog(f => new MelLog(f.CreateLogger(type)));
+    /// <summary>
+    /// Returns an <see cref="ILog"/> whose category is <see cref="Type.FullName"/> of
+    /// <paramref name="type"/> (as in Common.Logging, e.g. <c>Outer+Inner</c>).
+    /// </summary>
+    public static ILog GetLogger(Type type) => GetLogger(LoggingState.CategoryOf(type));
 
     /// <summary>Returns an <see cref="ILog"/> with the given category <paramref name="name"/>.</summary>
-    public static ILog GetLogger(string name) => new LazyLog(f => new MelLog(f.CreateLogger(name)));
+    public static ILog GetLogger(string name) => new LazyLog(f => f.CreateLogger(name));
 
     /// <summary>
     /// Returns an <see cref="ILog"/> whose category is the type of the immediate caller.
     /// Uses a one-frame stack walk; slightly more expensive than <see cref="GetLogger{T}"/>.
+    /// When called from a lambda, local function, iterator or <c>async</c> method, the category is
+    /// the user type that declares it, not the compiler-generated helper class.
     /// </summary>
+    // NoInlining (as in the original Common.Logging): if the JIT inlined this method into its
+    // caller, frame 1 would be the caller's caller and the logger would get the wrong category.
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static ILog GetCurrentClassLogger()
     {
         var callerType = new StackFrame(1, false).GetMethod()?.DeclaringType;
-        return callerType is not null
-            ? new LazyLog(f => new MelLog(f.CreateLogger(callerType)))
-            : new LazyLog(f => new MelLog(f.CreateLogger("Unknown")));
+        while (callerType is { DeclaringType: not null }
+               && callerType.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false))
+            callerType = callerType.DeclaringType;
+        return GetLogger(callerType is not null ? LoggingState.CategoryOf(callerType) : "Unknown");
     }
 }

@@ -22,10 +22,10 @@ internal sealed class LazyLog : ILog
         internal Resolved(ILog inner, int version) { Inner = inner; Version = version; }
     }
 
-    private readonly Func<ILoggerFactory, ILog> _resolver;
+    private readonly Func<ILoggerFactory, ILogger> _create;
     private volatile Resolved? _resolved;
 
-    internal LazyLog(Func<ILoggerFactory, ILog> resolver) => _resolver = resolver;
+    internal LazyLog(Func<ILoggerFactory, ILogger> create) => _create = create;
 
     private ILog Resolve()
     {
@@ -36,7 +36,7 @@ internal sealed class LazyLog : ILog
         var r = _resolved;
         if (r is null || r.Version != v)
         {
-            r = new Resolved(_resolver(LoggingState.Factory), v);
+            r = new Resolved(new MelLog(LoggingState.CreateLogger(_create)), v);
             _resolved = r;
         }
         return r.Inner;
