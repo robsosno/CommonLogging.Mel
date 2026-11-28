@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="Common.Logging/Common.Logging.csproj" />
   <Project Path="JSimpleFormatter/JSimpleFormatter.csproj" />
+  <Project Path="demo/Demo.csproj" />
 </Solution>

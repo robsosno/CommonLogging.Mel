@@ -1,0 +1,24 @@
+<Project>
+
+  <!-- Settings shared by every project in this repository. Package-specific metadata
+       (PackageId, Version, Description, tags, readme) stays in each .csproj. -->
+
+  <PropertyGroup>
+    <!-- netstandard2.0 defaults to C# 7.3; this code uses file-scoped namespaces, nullable
+         refs, collection expressions and `notnull`, so a modern language version is required. -->
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Authors>Robert</Authors>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+
+    <!-- Symbol package: lets consumers step into the library source in the debugger.
+         Produces a separate .snupkg file alongside each .nupkg. -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+</Project>
