@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging.Console;
 
-namespace Common.Logging;
+namespace JSimple.Logging;
 
 /// <summary>
 /// Options for <see cref="JSimpleFormatter"/>. Derives from <see cref="ConsoleFormatterOptions"/>

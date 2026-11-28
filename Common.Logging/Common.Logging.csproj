@@ -1,12 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Shared settings (LangVersion, Nullable, Authors, license, symbols) live in
+       ../Directory.Build.props. -->
+
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
-    <!-- netstandard2.0 defaults to C# 7.3; this code uses file-scoped namespaces, nullable
-         refs, collection expressions and `notnull`, so a modern language version is required. -->
-    <LangVersion>latest</LangVersion>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <AssemblyName>CommonLogging.Mel</AssemblyName>
     <RootNamespace>Common.Logging</RootNamespace>
   </PropertyGroup>
@@ -24,7 +22,6 @@
          a scoped name.  Change this to whatever you want to publish under. -->
     <PackageId>CommonLogging.Mel</PackageId>
     <Version>1.0.0</Version>
-    <Authors>Robert</Authors>
     <Description>
       MEL-backed drop-in replacement for Common.Logging. Delegates all logging to
       Microsoft.Extensions.Logging while preserving the original ILog / LogManager
@@ -33,15 +30,9 @@
       4.6.1+, .NET Core 2.0+, and modern .NET.
     </Description>
     <PackageTags>logging;common-logging;spring;microsoft-extensions-logging;migration</PackageTags>
-    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <!-- README shown on NuGet.org package page.
          We reuse the existing docs file; Pack="true" copies it into the package. -->
     <PackageReadmeFile>README.md</PackageReadmeFile>
-
-    <!-- Symbol package: lets consumers step into this library's source in the debugger.
-         Produces a separate .snupkg file alongside the .nupkg. -->
-    <IncludeSymbols>true</IncludeSymbols>
-    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
 
   <!-- Include the documentation file as the NuGet readme -->
@@ -51,11 +42,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.8" />
-    <!-- Required by the JSimpleFormatter JSON console formatter: ConsoleFormatter base type +
-         AddConsole/AddConsoleFormatter, and System.Text.Json for the writer. Both ship a
-         netstandard2.0 target, so the library still runs on .NET Framework 4.6.1+. -->
-    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.8" />
-    <PackageReference Include="System.Text.Json" Version="10.0.8" />
   </ItemGroup>
 
 </Project>

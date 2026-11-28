@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
 using MelLogLevel = Microsoft.Extensions.Logging.LogLevel;
 
-namespace Common.Logging;
+namespace JSimple.Logging;
 
 /// <summary>
 /// A Microsoft.Extensions.Logging <see cref="ConsoleFormatter"/> that writes each log entry as a

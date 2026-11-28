@@ -1,4 +1,4 @@
-using Common.Logging;
+using JSimple.Logging;
 using Microsoft.Extensions.Logging.Console;
 
 // Placed in the Microsoft.Extensions.Logging namespace (matching AddConsole / AddConsoleFormatter)
