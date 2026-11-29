@@ -28,11 +28,13 @@
       AddJSimpleConsole() or FormatterName "jsimple". Targets netstandard2.0.
     </Description>
     <PackageTags>logging;json;console;formatter;microsoft-extensions-logging;ndjson</PackageTags>
+    <!-- README shown on NuGet.org package page: a short, NuGet-specific summary.
+         The full documentation stays in ../docs/jsimple-formatter.md (linked from the readme). -->
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="..\docs\jsimple-formatter.md" Pack="true" PackagePath="README.md" />
+    <None Update="README.nuget.md" Pack="true" PackagePath="README.md" />
   </ItemGroup>
 
   <ItemGroup>

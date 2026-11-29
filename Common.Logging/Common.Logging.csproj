@@ -34,14 +34,13 @@
       4.6.1+, .NET Core 2.0+, and modern .NET.
     </Description>
     <PackageTags>logging;common-logging;spring;microsoft-extensions-logging;migration</PackageTags>
-    <!-- README shown on NuGet.org package page.
-         We reuse the existing docs file; Pack="true" copies it into the package. -->
+    <!-- README shown on NuGet.org package page: a short, NuGet-specific summary.
+         The full documentation stays in ../docs/common-logging.md (linked from the readme). -->
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
-  <!-- Include the documentation file as the NuGet readme -->
   <ItemGroup>
-    <None Include="..\docs\common-logging.md" Pack="true" PackagePath="README.md" />
+    <None Update="README.nuget.md" Pack="true" PackagePath="README.md" />
   </ItemGroup>
 
   <ItemGroup>
