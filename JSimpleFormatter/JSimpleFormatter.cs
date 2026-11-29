@@ -25,7 +25,7 @@ namespace JSimple.Logging;
 /// shape:
 /// </para>
 /// <code>
-/// {"Timestamp":"2026-06-26T10:00:00.000Z","LogLevel":"Information","Category":"My.Svc","Message":"Done","OrderId":42}
+/// {"Timestamp":"2026-06-26T10:00:00.000Z","LogLevel":"Information","Category":"My.Svc","ThreadId":7,"Message":"Done","OrderId":42}
 /// </code>
 /// <para>
 /// <c>Timestamp</c> is written only when <see cref="ConsoleFormatterOptions.TimestampFormat"/> is

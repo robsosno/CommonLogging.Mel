@@ -28,7 +28,7 @@ namespace JSimple.Logging;
 ///         "TimestampFormat": "yyyy-MM-ddTHH:mm:ss.fffzzz",
 ///         "UseUtcTimestamp": true,
 ///         "ShowEventId": "NonDefault",
-///         "ShowThreadId": true,
+///         "ShowThreadId": false,
 ///         "IncludeNullValues": false,
 ///         "WriteIndented": false,
 ///         "IndentationWidth": 2,
@@ -82,9 +82,9 @@ public sealed class JSimpleFormatterOptions : ConsoleFormatterOptions
     /// <summary>
     /// When <see langword="true"/>, each entry carries a <c>ThreadId</c> field with the managed id of
     /// the thread that logged it. The console logger formats entries on the calling thread, so the
-    /// id is the caller's, not the background writer's. Defaults to <see langword="false"/>.
+    /// id is the caller's, not the background writer's. Defaults to <see langword="true"/>.
     /// </summary>
-    public bool ShowThreadId { get; set; }
+    public bool ShowThreadId { get; set; } = true;
 
     /// <summary>
     /// Controls whether framework-defined scope values (see <see cref="SystemScopeKeys"/>) are

@@ -51,7 +51,7 @@ builder.Logging.AddJSimpleConsole();   // formatter name "jsimple"
         "TimestampFormat": "yyyy-MM-ddTHH:mm:ss.fffzzz",
         "UseUtcTimestamp": true,
         "ShowEventId": "NonDefault",
-        "ShowThreadId": true,
+        "ShowThreadId": false,
         "IncludeNullValues": false,
         "WriteIndented": false,
         "SystemScopeKeys": [ "CorrelationId" ]
@@ -70,7 +70,7 @@ ones — binds from the `Logging:Console:FormatterOptions` section automatically
 One compact JSON object per line (newline-delimited JSON):
 
 ```json
-{"Timestamp":"2026-06-26T17:36:55.090Z","LogLevel":"Information","Category":"My.Service","Message":"Processing 7","OrderId":7,"RequestId":"0HN1","TxnId":42,"Customer":"ACME","Scopes":["manual-scope"]}
+{"Timestamp":"2026-06-26T17:36:55.090Z","LogLevel":"Information","Category":"My.Service","ThreadId":7,"Message":"Processing 7","OrderId":7,"RequestId":"0HN1","TxnId":42,"Customer":"ACME","Scopes":["manual-scope"]}
 ```
 
 Core fields come first, in this order: `Timestamp`, `LogLevel`, `Category`, `EventId` / `EventName`,
@@ -83,7 +83,7 @@ Some core fields are optional:
 |---|---|
 | `Timestamp` | `TimestampFormat` is set (as with the built-in formatters). Use `"o"` for round-trippable ISO 8601. |
 | `EventId` / `EventName` | `ShowEventId` allows it (see below). `EventName` only for a named event. |
-| `ThreadId` | `ShowThreadId = true`. The managed id of the thread that logged the entry. |
+| `ThreadId` | `ShowThreadId` is `true` (the default). The managed id of the thread that logged the entry. |
 
 `ShowEventId` takes a `ShowEvent` value (by name or number in configuration):
 
@@ -171,7 +171,7 @@ The default `SystemScopeKeys` covers `RequestId`, `RequestPath`, `ConnectionId`,
 | `IncludeMessageArguments` | `bool` | `true` | Emit the message template's named arguments (e.g. `{OrderId}`) as top-level properties. |
 | `IncludeNullValues` | `bool` | `true` | When `false`, leave out arguments and scope values that are `null`. |
 | `ShowEventId` | `ShowEvent` | `NonDefault` | When to write `EventId` / `EventName`: `NonDefault`, `Never`, `Always`. |
-| `ShowThreadId` | `bool` | `false` | Write the logging thread's managed id as `ThreadId`. |
+| `ShowThreadId` | `bool` | `true` | Write the logging thread's managed id as `ThreadId`. |
 | `IncludeScopes` | `bool` | `false` | Emit scope data (inherited from `ConsoleFormatterOptions`). |
 | `IncludeSystemScopes` | `bool` | `true` | Include framework-defined scope keys (see above). |
 | `SystemScopeKeys` | `ISet<string>` | ASP.NET Core and trace keys | Keys treated as system-defined. |

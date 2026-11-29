@@ -1,2 +1,2 @@
-{"Timestamp":"2026-11-29T18:38:52.969+01:00","LogLevel":"Information","Category":"DemoAppSettings.HelloWorldService","ThreadId":2,"Message":"Hello world from ILog! Current year: 2026","0":2026}
-{"Timestamp":"2026-11-29T18:38:52.981+01:00","LogLevel":"Information","Category":"DemoAppSettings.HelloWorldService","ThreadId":2,"Message":"Hello world from ILogger! Current year: 2026","Year":2026,"Source":"appsettings.json"}
+{"Timestamp":"2026-11-29T18:44:26.748+01:00","LogLevel":"Information","Category":"DemoAppSettings.HelloWorldService","ThreadId":2,"Message":"Hello world from ILog! Current year: 2026","0":2026}
+{"Timestamp":"2026-11-29T18:44:26.756+01:00","LogLevel":"Information","Category":"DemoAppSettings.HelloWorldService","ThreadId":2,"Message":"Hello world from ILogger! Current year: 2026","Year":2026,"Source":"appsettings.json"}
