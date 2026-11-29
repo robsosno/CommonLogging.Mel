@@ -29,8 +29,8 @@
     <Description>
       MEL-backed drop-in replacement for Common.Logging. Delegates all logging to
       Microsoft.Extensions.Logging while preserving the original ILog / LogManager
-      / FormatMessageCallback API surface, so legacy application code migrates
-      without changes. Targets netstandard2.0 — consumable from .NET Framework
+      / FormatMessageCallback API surface, so legacy application code recompiles
+      without source changes (a rebuild is required; it is not a binary drop-in). Targets netstandard2.0 — consumable from .NET Framework
       4.6.1+, .NET Core 2.0+, and modern .NET.
     </Description>
     <PackageTags>logging;common-logging;spring;microsoft-extensions-logging;migration</PackageTags>

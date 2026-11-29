@@ -13,14 +13,28 @@ netstandard2.0 means it is consumable from legacy **.NET Framework** apps (4.6.1
 4.7.2+) as well as .NET Core 2.0+ and modern .NET — which is the point: legacy applications
 are the migration audience.
 
-The goal is binary-compatible migration: existing application code that imports
-`Common.Logging` and calls `LogManager`, `ILog`, and `FormatMessageCallback` requires
-**no changes at all**. Only the one-time initialisation at application startup changes.
+The goal is source-compatible migration: existing application code that imports
+`Common.Logging` and calls `LogManager`, `ILog`, and `FormatMessageCallback` compiles against
+this library with **no changes at all**. Only the one-time initialisation at application
+startup changes.
+
+> **Recompilation required: this is not a binary drop-in.** The original ships as
+> `Common.Logging` + `Common.Logging.Core` (3.x), strong-named with
+> `PublicKeyToken=af08829b84f0328e`. This library is a single, unsigned assembly named
+> `CommonLogging.Mel`. Binaries already compiled against Common.Logging reference the original
+> identities, so they will not load this DLL: copying it into an existing `bin` folder ends in
+> `FileNotFoundException` / `FileLoadException`. Replace the package reference and **rebuild**
+> every project of yours that logs.
+>
+> Third-party binaries compiled against Common.Logging (older Spring.NET, Quartz.NET, …) still
+> need the original package. Because both assemblies define `Common.Logging.ILog`, a project
+> that references both, directly or transitively, gets error CS0433 (the type exists in both
+> assemblies) wherever it names that type.
 
 Migration then proceeds in two phases:
 
-1. **Swap the DLL.** Legacy code keeps using `Common.Logging.ILog`; only logging
-   initialisation changes (see below).
+1. **Swap the package and rebuild.** Legacy code keeps using `Common.Logging.ILog` and
+   compiles unchanged; only logging initialisation changes (see below).
 2. **Adopt MEL, class by class.** Replace `Common.Logging.ILog` with MEL's `ILogger`,
    obtained from [`Logging.LogManager`](#phase-2-migrating-to-mel-ilogger). Both facades
    share the same factory, so the two phases coexist with no second initialisation.
@@ -149,7 +163,9 @@ LogManager.Adapter = new MicrosoftFactoryAdapter(loggerFactory);
 LogManager.SetLoggersFactory(loggerFactory);
 ```
 
-All other code — `LogManager.GetLogger`, `ILog.InfoFormat`, etc. — stays unchanged.
+All other code — `LogManager.GetLogger`, `ILog.InfoFormat`, etc. — stays unchanged at the
+source level. Swap the `Common.Logging` package reference for `CommonLogging.Mel` and rebuild;
+the compiled output must be regenerated (see the note in the [Introduction](#introduction)).
 
 ---
 

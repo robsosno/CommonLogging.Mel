@@ -1,8 +1,12 @@
 # CommonLogging.Mel
 
-Drop-in replacement for [Common.Logging](https://netcommon.sourceforge.net/) that delegates all
-logging to **Microsoft.Extensions.Logging (MEL)**. Code that uses `LogManager`, `ILog` and
-`FormatMessageCallback` compiles unchanged — only the startup wiring changes.
+Source-compatible replacement for [Common.Logging](https://netcommon.sourceforge.net/) that
+delegates all logging to **Microsoft.Extensions.Logging (MEL)**. Code that uses `LogManager`,
+`ILog` and `FormatMessageCallback` compiles unchanged — only the startup wiring changes.
+
+It is not a binary drop-in: the assembly is `CommonLogging.Mel` (unsigned), not the strong-named
+`Common.Logging`, so swap the package reference and rebuild rather than copying the DLL over
+an existing build.
 
 Targets netstandard2.0: .NET Framework 4.6.1+, .NET Core 2.0+ and modern .NET.
 Its only dependency is `Microsoft.Extensions.Logging.Abstractions`.
