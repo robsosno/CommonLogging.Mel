@@ -103,5 +103,7 @@ git push origin PREFIX<version>
 - If `gh` is available, link the started run:
   `gh run list --workflow <workflow file name> --limit 1`.
   Do not poll it; the user can watch it in GitHub Actions.
-- Reminder, first release only: the repository needs the `NUGET_API_KEY` secret
-  (NuGet.org API key with Push scope) or the workflow's push step fails.
+- Reminder, first release of a package only: publishing uses NuGet.org Trusted Publishing.
+  It needs the `NUGET_USER` repository secret (nuget.org user name) and, on nuget.org, a
+  Trusted Publishing policy for owner `robsosno`, repository `CommonLogging.Mel` and that
+  package's workflow file. Without them the "Log in to NuGet.org" step fails.
