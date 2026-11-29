@@ -16,7 +16,11 @@
   -->
   <PropertyGroup>
     <PackageId>JSimpleFormatter</PackageId>
-    <Version>1.0.0</Version>
+    <!-- Version is not set here: MinVer derives it from the latest git tag with this prefix,
+         e.g. tag jsimple-formatter-v1.2.3 => 1.2.3. Untagged commits after it build as
+         1.2.4-alpha.0.N. Release by pushing a new tag (see .claude/skills/release). -->
+    <MinVerTagPrefix>jsimple-formatter-v</MinVerTagPrefix>
+    <MinVerMinimumMajorMinor>1.0</MinVerMinimumMajorMinor>
     <Description>
       JSON console formatter for Microsoft.Extensions.Logging. Writes each log entry as one
       JSON object (NDJSON) with message arguments and scope key/value pairs flattened to
@@ -37,6 +41,12 @@
          .NET Framework 4.6.1+. -->
     <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.8" />
     <PackageReference Include="System.Text.Json" Version="10.0.8" />
+  </ItemGroup>
+
+  <!-- Build-time only: computes Version from git tags. PrivateAssets="all" keeps it out of
+       the published package's dependency list. -->
+  <ItemGroup>
+    <PackageReference Include="MinVer" Version="8.0.0" PrivateAssets="all" />
   </ItemGroup>
 
 </Project>

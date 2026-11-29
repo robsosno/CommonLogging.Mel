@@ -1,0 +1,77 @@
+# Publishes JSimpleFormatter to NuGet.org.
+#
+# Trigger: pushing a tag  jsimple-formatter-v<semver>, e.g.  jsimple-formatter-v1.2.0
+# MinVer turns that tag into the package version (1.2.0), so nothing in the .csproj changes
+# per release. Create the tag with the /release skill or by hand:
+#   git tag -a jsimple-formatter-v1.2.0 -m "JSimpleFormatter 1.2.0" && git push origin jsimple-formatter-v1.2.0
+#
+# Required repository secret: NUGET_API_KEY — a NuGet.org API key with "Push" scope,
+# limited to the JSimpleFormatter package (glob pattern) where possible.
+
+name: Release JSimpleFormatter
+
+on:
+  push:
+    tags:
+      - 'jsimple-formatter-v*'
+
+permissions:
+  contents: write   # create the GitHub Release
+
+concurrency:
+  group: release-jsimple-formatter
+  cancel-in-progress: false
+
+env:
+  PROJECT: JSimpleFormatter/JSimpleFormatter.csproj
+  PACKAGE_ID: JSimpleFormatter
+  TAG_PREFIX: jsimple-formatter-v
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history — MinVer needs the tags)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build "$PROJECT" -c Release
+
+      - name: Pack
+        run: dotnet pack "$PROJECT" -c Release --no-build -o out
+
+      - name: Check package version matches tag
+        run: |
+          version="${GITHUB_REF_NAME#"$TAG_PREFIX"}"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          ls -l out
+          if [ ! -f "out/$PACKAGE_ID.$version.nupkg" ]; then
+            echo "::error::Expected out/$PACKAGE_ID.$version.nupkg — MinVer computed a different version from tag $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - name: Push to NuGet.org
+        # The .snupkg next to the .nupkg is pushed to the symbol server automatically.
+        run: >
+          dotnet nuget push "out/$PACKAGE_ID.$VERSION.nupkg"
+          --api-key "${{ secrets.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" out/*.nupkg out/*.snupkg \
+            --title "$PACKAGE_ID $VERSION" --generate-notes $prerelease
