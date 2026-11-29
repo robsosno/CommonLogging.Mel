@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Demo console app: same output as ../demo, but every logging setting (formatter options,
+       level filters) is read from appsettings.json instead of being set in code.
+       Shared settings (LangVersion, Nullable, ImplicitUsings) come from ../Directory.Build.props. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DemoAppSettings</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.8" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Common.Logging\Common.Logging.csproj" />
+    <ProjectReference Include="..\JSimpleFormatter\JSimpleFormatter.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Copied next to the .exe: Program.cs sets the host's content root to the .exe folder,
+         so appsettings.json is read from there. -->
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

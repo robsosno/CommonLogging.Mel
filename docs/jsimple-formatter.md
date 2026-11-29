@@ -50,6 +50,9 @@ builder.Logging.AddJSimpleConsole();   // formatter name "jsimple"
         "IncludeSystemScopes": false,
         "TimestampFormat": "yyyy-MM-ddTHH:mm:ss.fffzzz",
         "UseUtcTimestamp": true,
+        "ShowEventId": "NonDefault",
+        "ShowThreadId": true,
+        "IncludeNullValues": false,
         "WriteIndented": false,
         "SystemScopeKeys": [ "CorrelationId" ]
       }
@@ -67,11 +70,28 @@ ones — binds from the `Logging:Console:FormatterOptions` section automatically
 One compact JSON object per line (newline-delimited JSON):
 
 ```json
-{"Timestamp":"2026-06-26T17:36:55.090Z","LogLevel":"Information","Category":"My.Service","EventId":0,"Message":"Processing 7","OrderId":7,"RequestId":"0HN1","TxnId":42,"Customer":"ACME","Scopes":["manual-scope"]}
+{"Timestamp":"2026-06-26T17:36:55.090Z","LogLevel":"Information","Category":"My.Service","Message":"Processing 7","OrderId":7,"RequestId":"0HN1","TxnId":42,"Customer":"ACME","Scopes":["manual-scope"]}
 ```
 
-Core fields (`Timestamp`, `LogLevel`, `Category`, `EventId`, `Message`, and `Exception` when present)
-are always written first. Set `WriteIndented = true` for pretty-printed, multi-line JSON.
+Core fields come first, in this order: `Timestamp`, `LogLevel`, `Category`, `EventId` / `EventName`,
+`ThreadId`, `Message`; `Exception`, when present, comes last. Set `WriteIndented = true` for
+pretty-printed, multi-line JSON (`IndentationWidth` spaces per level, default 2).
+
+Some core fields are optional:
+
+| Field | Written when |
+|---|---|
+| `Timestamp` | `TimestampFormat` is set (as with the built-in formatters). Use `"o"` for round-trippable ISO 8601. |
+| `EventId` / `EventName` | `ShowEventId` allows it (see below). `EventName` only for a named event. |
+| `ThreadId` | `ShowThreadId = true`. The managed id of the thread that logged the entry. |
+
+`ShowEventId` takes a `ShowEvent` value (by name or number in configuration):
+
+| Value | Effect |
+|---|---|
+| `NonDefault` (default, `0`) | Written only for a non-zero or named event id. Entries logged without one (`LogInformation(...)`, Common.Logging `ILog` calls) carry id `0` and get no `EventId` field. |
+| `Never` (`1`) | Never written. |
+| `Always` (`2`) | Always written, including `"EventId":0`. |
 
 ## Message arguments
 
@@ -85,7 +105,20 @@ logger.LogInformation("Processing {OrderId}", 7);
 
 Set `IncludeMessageArguments = false` to keep only the rendered `Message` text. Message arguments are
 written before scope values, so on a name clash the message's own value wins; an argument whose name
-collides with a reserved core field is skipped.
+collides with a reserved core field is skipped. Set `IncludeNullValues = false` to leave out
+arguments (and scope values) that are `null` instead of writing `"Name":null`.
+
+Values keep their JSON type where there is one (numbers, `true`/`false`). Dates and times are
+written in ISO 8601 regardless of the host's culture:
+
+| Type | Example |
+|---|---|
+| `DateTime`, `DateTimeOffset` | `"2026-11-29T17:50:22.123+01:00"` |
+| `DateOnly` | `"2026-11-29"` |
+| `TimeOnly` | `"17:50:22.123"` (fraction left out when zero: `"17:50:22"`) |
+
+Other `IFormattable` values use the invariant culture. The rendered `Message` text is produced by
+Microsoft.Extensions.Logging itself, so these formats apply to the properties only.
 
 ## Scopes
 
@@ -99,6 +132,15 @@ using (logger.BeginScope("Txn {TxnId} for {Customer}", 42, "ACME"))
 // → … "Message":"Processing 7","OrderId":7,"TxnId":42,"Customer":"ACME"
 ```
 
+Besides message-template scopes, these scope objects are flattened to properties too:
+
+```csharp
+logger.BeginScope(new Dictionary<string, object> { ["TenantId"] = 7 });
+logger.BeginScope(new Dictionary<string, string> { ["Region"] = "eu" });
+logger.BeginScope(new Dictionary<string, int> { ["Shard"] = 3 });     // any IDictionary
+logger.BeginScope(new KeyValuePair<string, int>("Attempt", 2));     // a single pair
+```
+
 Plain (non key/value) scopes — e.g. `BeginScope("manual-scope")` — are collected into a `Scopes`
 string array so nothing is lost. A scope key that collides with a reserved core field, or a
 duplicate scope key, is skipped so the JSON never contains duplicate property names.
@@ -106,7 +148,7 @@ duplicate scope key, is skipped so the JSON never contains duplicate property na
 ## Filtering framework scopes
 
 In hosted applications the runtime opens its own scopes alongside yours (request id, request path,
-connection id, MVC action, …). Toggle their inclusion without touching your own scopes:
+connection id, MVC action, trace ids added by `LoggerFactoryOptions.ActivityTrackingOptions`, …). Toggle their inclusion without touching your own scopes:
 
 | Option | Default | Effect |
 |---|---|---|
@@ -115,18 +157,27 @@ connection id, MVC action, …). Toggle their inclusion without touching your ow
 | `SystemScopeKeys` | well-known ASP.NET Core keys | The set of keys treated as "system". Case-insensitive. Configuration values bind **additively** (they extend, not replace, the defaults). |
 
 The default `SystemScopeKeys` covers `RequestId`, `RequestPath`, `ConnectionId`, `ActionId`,
-`ActionName`, `EndpointName`, `SpanId`, `TraceId`, and `ParentId`.
+`ActionName`, `EndpointName`, `SpanId`, `TraceId`, `ParentId`, `TraceState`, `TraceFlags`, and
+`SourceContext`.
+
+`ActivityTrackingOptions` decides upstream which Activity fields the `LoggerFactory` adds as a scope
+(the host turns on `SpanId`, `TraceId` and `ParentId`). It does not affect core fields such as
+`EventId`; those are controlled by the options above.
 
 ## Options reference
 
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `IncludeMessageArguments` | `bool` | `true` | Emit the message template's named arguments (e.g. `{OrderId}`) as top-level properties. |
+| `IncludeNullValues` | `bool` | `true` | When `false`, leave out arguments and scope values that are `null`. |
+| `ShowEventId` | `ShowEvent` | `NonDefault` | When to write `EventId` / `EventName`: `NonDefault`, `Never`, `Always`. |
+| `ShowThreadId` | `bool` | `false` | Write the logging thread's managed id as `ThreadId`. |
 | `IncludeScopes` | `bool` | `false` | Emit scope data (inherited from `ConsoleFormatterOptions`). |
 | `IncludeSystemScopes` | `bool` | `true` | Include framework-defined scope keys (see above). |
-| `SystemScopeKeys` | `ISet<string>` | ASP.NET Core keys | Keys treated as system-defined. |
+| `SystemScopeKeys` | `ISet<string>` | ASP.NET Core and trace keys | Keys treated as system-defined. |
 | `WriteIndented` | `bool` | `false` | Pretty-print instead of one line per entry. |
-| `TimestampFormat` | `string?` | `"o"` (ISO 8601) | `DateTimeOffset` format for the `Timestamp` field (inherited). |
+| `IndentationWidth` | `int` | `2` | Spaces per indentation level when `WriteIndented` is on (0 to 127). |
+| `TimestampFormat` | `string?` | `null` (no `Timestamp`) | `DateTimeOffset` format for the `Timestamp` field, which is written only when this is set (inherited). |
 | `UseUtcTimestamp` | `bool` | `false` | Use UTC rather than local time (inherited). |
 
 > Non-ASCII text (e.g. Polish diacritics) and characters such as `<` `>` `&` are written

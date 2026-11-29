@@ -11,7 +11,12 @@ namespace JSimple.Logging;
 /// <c>Logging:Console:FormatterOptions</c> section of <c>appsettings.json</c>.
 /// </summary>
 /// <remarks>
-/// Example configuration:
+/// <para>
+/// <see cref="ConsoleFormatterOptions.TimestampFormat"/> also switches the <c>Timestamp</c> field
+/// on: when it is <see langword="null"/> or empty (the default) no timestamp is written, as with
+/// the built-in formatters. Use <c>"o"</c> for round-trippable ISO 8601.
+/// </para>
+/// <para>Example configuration:</para>
 /// <code>
 /// {
 ///   "Logging": {
@@ -22,7 +27,11 @@ namespace JSimple.Logging;
 ///         "IncludeSystemScopes": false,
 ///         "TimestampFormat": "yyyy-MM-ddTHH:mm:ss.fffzzz",
 ///         "UseUtcTimestamp": true,
+///         "ShowEventId": "NonDefault",
+///         "ShowThreadId": true,
+///         "IncludeNullValues": false,
 ///         "WriteIndented": false,
+///         "IndentationWidth": 2,
 ///         "SystemScopeKeys": [ "CorrelationId" ]
 ///       }
 ///     }
@@ -40,6 +49,13 @@ public sealed class JSimpleFormatterOptions : ConsoleFormatterOptions
     public bool WriteIndented { get; set; }
 
     /// <summary>
+    /// Number of spaces per indentation level when <see cref="WriteIndented"/> is
+    /// <see langword="true"/>. Defaults to <c>2</c>; values outside <c>0</c>–<c>127</c> are clamped
+    /// to that range. Ignored for compact (single-line) output.
+    /// </summary>
+    public int IndentationWidth { get; set; } = 2;
+
+    /// <summary>
     /// When <see langword="true"/> (the default), the message template's own named arguments — e.g.
     /// <c>{OrderId}</c> in <c>"Processing {OrderId}"</c> — are written as top-level JSON properties
     /// in addition to being rendered into the <c>Message</c> text. Set to <see langword="false"/> to
@@ -50,16 +66,38 @@ public sealed class JSimpleFormatterOptions : ConsoleFormatterOptions
     public bool IncludeMessageArguments { get; set; } = true;
 
     /// <summary>
+    /// When <see langword="true"/> (the default), message arguments and scope values that are
+    /// <see langword="null"/> are written as JSON <c>null</c>. Set to <see langword="false"/> to
+    /// leave such properties out entirely.
+    /// </summary>
+    public bool IncludeNullValues { get; set; } = true;
+
+    /// <summary>
+    /// When the <c>EventId</c> / <c>EventName</c> fields are written. Defaults to
+    /// <see cref="ShowEvent.NonDefault"/>: entries logged without an event id get no
+    /// <c>EventId</c> field.
+    /// </summary>
+    public ShowEvent ShowEventId { get; set; } = ShowEvent.NonDefault;
+
+    /// <summary>
+    /// When <see langword="true"/>, each entry carries a <c>ThreadId</c> field with the managed id of
+    /// the thread that logged it. The console logger formats entries on the calling thread, so the
+    /// id is the caller's, not the background writer's. Defaults to <see langword="false"/>.
+    /// </summary>
+    public bool ShowThreadId { get; set; }
+
+    /// <summary>
     /// Controls whether framework-defined scope values (see <see cref="SystemScopeKeys"/>) are
     /// emitted when <see cref="ConsoleFormatterOptions.IncludeScopes"/> is enabled.
     /// </summary>
     /// <remarks>
     /// In hosted applications the runtime pushes its own scopes (request id, connection id, MVC
-    /// action, …) alongside any scope the application opens. Set this to <see langword="false"/> to
-    /// keep your own scope key/value pairs in the output while suppressing the system ones. Has no
-    /// effect when <see cref="ConsoleFormatterOptions.IncludeScopes"/> is <see langword="false"/>
-    /// (then no scopes are written at all). Defaults to <see langword="true"/> — the same entries
-    /// you would otherwise see.
+    /// action, trace ids, …) alongside any scope the application opens. Set this to
+    /// <see langword="false"/> to keep your own scope key/value pairs in the output while
+    /// suppressing the system ones. Has no effect when
+    /// <see cref="ConsoleFormatterOptions.IncludeScopes"/> is <see langword="false"/> (then no scopes
+    /// are written at all). Defaults to <see langword="true"/> — the same entries you would otherwise
+    /// see.
     /// </remarks>
     public bool IncludeSystemScopes { get; set; } = true;
 
@@ -80,9 +118,13 @@ public sealed class JSimpleFormatterOptions : ConsoleFormatterOptions
         "ActionId",
         "ActionName",
         "EndpointName",
-        // Distributed-tracing identifiers surfaced as scope state
+        // Activity fields the LoggerFactory adds as a scope (LoggerFactoryOptions.ActivityTrackingOptions)
         "SpanId",
         "TraceId",
         "ParentId",
+        "TraceState",
+        "TraceFlags",
+        // Logger-name property pushed by Serilog-style integrations
+        "SourceContext",
     };
 }

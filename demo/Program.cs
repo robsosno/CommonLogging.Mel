@@ -8,7 +8,13 @@ var builder = Host.CreateApplicationBuilder(args);
 
 // Console output formatted as JSON by JSimpleFormatter (one object per line).
 builder.Logging.ClearProviders();
-builder.Logging.AddJSimpleConsole(options => options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffzzz");
+// Timestamp is written only because TimestampFormat is set. EventId is left out: the default
+// ShowEventId = ShowEvent.NonDefault skips it for entries logged without an event id.
+// (demo-appsettings shows the same setup read from appsettings.json instead of code.)
+builder.Logging.AddJSimpleConsole(options =>
+{
+    options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffzzz";
+});
 
 // Hide the host's own "Application started / Hosting environment" messages so only the demo shows.
 builder.Logging.AddFilter("Microsoft.Hosting.Lifetime", Microsoft.Extensions.Logging.LogLevel.Warning);
